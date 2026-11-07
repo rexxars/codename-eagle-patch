@@ -19,9 +19,6 @@ export WINEDEBUG="${WINEDEBUG:--all}"
 # mshtml/mono installer prompts here.
 export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-mshtml=;mscoree=}"
 
-export DISPLAY=:99
-Xvfb :99 -screen 0 640x480x16 -nolisten tcp &
-
 if [ ! -f "$WINEPREFIX/system.reg" ]; then
 	echo "[ce] initializing wine prefix at $WINEPREFIX"
 	wineboot --init

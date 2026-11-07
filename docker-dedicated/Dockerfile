@@ -14,6 +14,7 @@ RUN dpkg --add-architecture i386 \
 		wine32:i386 \
 		xvfb \
 		xauth \
+		tini \
 		procps \
 	&& rm -rf /var/lib/apt/lists/*
 
@@ -23,9 +24,15 @@ ENV WINEPREFIX=/wineprefix \
 COPY game/common/ /opt/ce/
 COPY game/demo/ /opt/ce/
 COPY docker-dedicated/entrypoint.sh /entrypoint.sh
+COPY docker-dedicated/healthcheck.sh /healthcheck.sh
 RUN chmod +x /entrypoint.sh
 
 # 24711/udp = game/session traffic (lobby.exe), 4711/udp = GameSpy query port.
 EXPOSE 24711/udp 4711/udp
 
-ENTRYPOINT ["/entrypoint.sh"]
+HEALTHCHECK --start-period=90s --interval=15s --timeout=5s --retries=3 \
+	CMD ["/bin/bash", "/healthcheck.sh"]
+
+# Forward stop signals to Wine and Xvfb. xvfb-run picks a free display and
+# waits for it to be ready before the entrypoint initializes or launches Wine.
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "xvfb-run", "-a", "-e", "/dev/stderr", "-s", "-screen 0 640x480x16", "/entrypoint.sh"]

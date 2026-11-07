@@ -10,4 +10,5 @@ docs
 scripts
 docker-dedicated
 !docker-dedicated/entrypoint.sh
+!docker-dedicated/healthcheck.sh
 **/.DS_Store

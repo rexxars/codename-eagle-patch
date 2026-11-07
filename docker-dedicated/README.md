@@ -51,7 +51,18 @@ its source:
 sounds loaded` / `TotalLoadTime`; a failed one shows an `Error: %s` line, so
   turn it on when a server won't start.
 
-The server answers GameSpy `\status\` queries over UDP on the query port (4711 by default), which is how the in-game server browser and the community master read its name, map and player count.
+## Container health
+
+The image checks the server every 15 seconds with the same GameSpy `\status\`
+query the in-game browser uses. A Codename Eagle reply on `127.0.0.1:4711/udp`
+marks the container healthy. Docker allows 90 seconds for Wine's first boot.
+After the first successful probe or the end of that grace period, three
+consecutive failures mark the container unhealthy in Docker and Portainer.
+A successful reply marks it healthy again.
+
+To see recent probe results, run `docker inspect --format '{{json .State.Health}}' <container>`.
+On standalone Docker, `restart: unless-stopped` restarts a container when it
+exits. A hung server can stay running with an unhealthy status.
 
 ## Configuration
 
@@ -117,7 +128,10 @@ networking.
   "Codename: Eagle dedicated server". (`+join` clears dedicated mode, so this
   is host-only by construction.)
 - **Xvfb is still required.** Dedicated mode skips _rendering_ init but the
-  engine still creates and manipulates its window, so a display must exist.
+  engine still creates and manipulates its window. `xvfb-run -a` selects a
+  free display on each start and waits for it before running Wine. This lets
+  the same container restart even if a forced stop left a display lock in
+  `/tmp`.
 - **Launched via a generated `.bat`, not argv.** The engine's string flags
   (`+game`/`+hostname`/`+map`/`+name`) require literal double quotes in the
   raw Windows command line, but Wine only re-quotes argv elements containing
@@ -152,8 +166,8 @@ networking.
 
 ## Known limitations
 
-- No graceful shutdown: `docker stop` SIGTERMs Wine; the engine has no
-  shutdown handler. Harmless for a game server (no persistent state).
+- The engine has no graceful shutdown handler. On `docker stop`, Tini forwards
+  SIGTERM to the process group running Wine and Xvfb.
 - `Error open cd` in the log is benign (no CD drive for CD audio).
 - The GameSpy status reply reports `maxplayers` as N-1 (the dedicated host's
   reserved slot is subtracted), e.g. `CE_MAXPLAYERS=16` shows as 15.
