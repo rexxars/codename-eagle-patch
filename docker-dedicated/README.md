@@ -61,8 +61,22 @@ consecutive failures mark the container unhealthy in Docker and Portainer.
 A successful reply marks it healthy again.
 
 To see recent probe results, run `docker inspect --format '{{json .State.Health}}' <container>`.
-On standalone Docker, `restart: unless-stopped` restarts a container when it
-exits. A hung server can stay running with an unhealthy status.
+
+The image also runs a built-in watchdog alongside Wine. It uses the same `/healthcheck.sh` probe, with a 15-second interval, a 5-second timeout and a limit of three consecutive failures. The watchdog allows 90 seconds after launching the game for startup; the first successful probe ends that grace period early. A successful probe resets the failure count. When the limit is reached, the watchdog logs the failure and makes the launcher exit with an error, allowing Xvfb and Tini to exit too. Docker then restarts the whole container under the `restart: unless-stopped` policy in the example Compose file. Keep that restart policy enabled: Docker's health status alone does not trigger a restart.
+
+The watchdog runs entirely inside this image and needs no Docker socket access or additional container. Normal server exits retain their exit status, and a manual `docker stop` still stops the container. Set `CE_WATCHDOG=0` to disable automatic recovery while investigating a failure; Docker's health check remains active.
+
+| Variable                   | Default | Meaning                                           |
+| -------------------------- | ------- | ------------------------------------------------- |
+| `CE_WATCHDOG`              | `1`     | Set to `0` to disable the watchdog                |
+| `CE_WATCHDOG_START_PERIOD` | `90`    | Startup grace in seconds; may be `0`              |
+| `CE_WATCHDOG_INTERVAL`     | `15`    | Seconds between the watchdog's probes             |
+| `CE_WATCHDOG_TIMEOUT`      | `5`     | Maximum runtime of each watchdog probe in seconds |
+| `CE_WATCHDOG_RETRIES`      | `3`     | Consecutive failures before the launcher exits    |
+
+Timing values and retries must be whole numbers; only the start period may be zero. These settings control the watchdog independently of Docker's `healthcheck:` settings. Both use the same GameSpy query, but changing one set of timings does not change the other.
+
+Watchdog behavior can be checked without Wine or game assets using `node --test docker-dedicated/supervise.test.js` from the repository root on a host with Bash and `timeout` available.
 
 ## Configuration
 

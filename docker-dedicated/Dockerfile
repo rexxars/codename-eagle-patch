@@ -25,6 +25,7 @@ COPY game/common/ /opt/ce/
 COPY game/demo/ /opt/ce/
 COPY docker-dedicated/entrypoint.sh /entrypoint.sh
 COPY docker-dedicated/healthcheck.sh /healthcheck.sh
+COPY docker-dedicated/supervise.sh /supervise.sh
 RUN chmod +x /entrypoint.sh
 
 # 24711/udp = game/session traffic (lobby.exe), 4711/udp = GameSpy query port.

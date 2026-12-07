@@ -69,4 +69,7 @@ printf '%s\r\n' \
 	>"$BAT"
 
 echo "[ce] starting dedicated server: hostname='$CE_HOSTNAME' map='$CE_MAP' maxplayers=$CE_MAXPLAYERS game=$CE_GAME port=${CE_PORT:-24711}"
-exec wine cmd /c 'c:\ce-launch.bat'
+if [ "${CE_WATCHDOG:-1}" = 0 ]; then
+	exec wine cmd /c 'c:\ce-launch.bat'
+fi
+exec /bin/bash /supervise.sh /healthcheck.sh wine cmd /c 'c:\ce-launch.bat'

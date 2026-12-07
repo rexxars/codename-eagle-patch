@@ -11,4 +11,5 @@ scripts
 docker-dedicated
 !docker-dedicated/entrypoint.sh
 !docker-dedicated/healthcheck.sh
+!docker-dedicated/supervise.sh
 **/.DS_Store
