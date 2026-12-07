@@ -14,6 +14,7 @@ services:
       CE_MAXPLAYERS: '16'
       CE_GAME: deathmatch
       # CE_LOG_ERROR: '1'  # also stream the noisy engine error.log ([error])
+      # CE_WATCHDOG: '0'  # disable automatic recovery while debugging
     volumes:
       - wineprefix:/wineprefix
     restart: unless-stopped
